@@ -30,6 +30,15 @@ resource "aws_security_group" "app" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
+  # Frontend
+  ingress {
+    description = "Frontend"
+    from_port   = 8085
+    to_port     = 8085
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
   # Keycloak
   ingress {
     description = "Keycloak"
