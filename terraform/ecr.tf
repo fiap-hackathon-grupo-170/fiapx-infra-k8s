@@ -25,3 +25,17 @@ resource "aws_ecr_repository" "processing_service" {
     Name = "${var.project_name}-processing-service"
   }
 }
+
+resource "aws_ecr_repository" "frontend" {
+  name                 = "${var.project_name}/frontend"
+  image_tag_mutability = "MUTABLE"
+  force_delete         = true
+
+  image_scanning_configuration {
+    scan_on_push = false
+  }
+
+  tags = {
+    Name = "${var.project_name}-frontend"
+  }
+}
