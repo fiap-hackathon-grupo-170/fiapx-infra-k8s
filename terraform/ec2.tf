@@ -13,18 +13,13 @@ data "aws_ami" "amazon_linux" {
   }
 }
 
-resource "aws_iam_instance_profile" "ec2_profile" {
-  name = "${var.project_name}-ec2-profile"
-  role = "LabRole"
-}
-
 resource "aws_instance" "app" {
   ami                    = data.aws_ami.amazon_linux.id
   instance_type          = var.ec2_instance_type
   key_name               = var.ec2_key_name
   subnet_id              = aws_subnet.public_a.id
   vpc_security_group_ids = [aws_security_group.app.id]
-  iam_instance_profile   = aws_iam_instance_profile.ec2_profile.name
+  iam_instance_profile   = "LabInstanceProfile"
 
   root_block_device {
     volume_size = 30
