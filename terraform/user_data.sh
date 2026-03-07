@@ -92,9 +92,9 @@ services:
     ports:
       - "5432:5432"
     environment:
-      POSTGRES_DB: ${POSTGRES_VIDEOS_DB:-videos}
-      POSTGRES_USER: ${POSTGRES_VIDEOS_USER:-video_user}
-      POSTGRES_PASSWORD: ${POSTGRES_VIDEOS_PASSWORD:-video_pass}
+      POSTGRES_DB: $${POSTGRES_VIDEOS_DB:-videos}
+      POSTGRES_USER: $${POSTGRES_VIDEOS_USER:-video_user}
+      POSTGRES_PASSWORD: $${POSTGRES_VIDEOS_PASSWORD:-video_pass}
     volumes:
       - videos-data:/var/lib/postgresql/data
     healthcheck:
@@ -110,9 +110,9 @@ services:
     ports:
       - "5433:5432"
     environment:
-      POSTGRES_DB: ${POSTGRES_JOBS_DB:-jobs}
-      POSTGRES_USER: ${POSTGRES_JOBS_USER:-job_user}
-      POSTGRES_PASSWORD: ${POSTGRES_JOBS_PASSWORD:-job_pass}
+      POSTGRES_DB: $${POSTGRES_JOBS_DB:-jobs}
+      POSTGRES_USER: $${POSTGRES_JOBS_USER:-job_user}
+      POSTGRES_PASSWORD: $${POSTGRES_JOBS_PASSWORD:-job_pass}
     volumes:
       - jobs-data:/var/lib/postgresql/data
     healthcheck:
@@ -129,8 +129,8 @@ services:
       - "9000:9000"
       - "9001:9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_ROOT_USER: $${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: $${MINIO_ROOT_PASSWORD:-minioadmin}
     command: server /data --console-address ":9001"
     volumes:
       - minio-data:/data
@@ -148,8 +148,8 @@ services:
       - "5672:5672"
       - "15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
+      RABBITMQ_DEFAULT_USER: $${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: $${RABBITMQ_DEFAULT_PASS:-guest}
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
@@ -174,8 +174,8 @@ services:
     ports:
       - "8081:8080"
     environment:
-      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KEYCLOAK_ADMIN: $${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: $${KEYCLOAK_ADMIN_PASSWORD:-admin}
     command: start-dev
     depends_on:
       postgres-videos:
@@ -215,7 +215,7 @@ services:
   # ===== APPLICATION SERVICES =====
 
   video-service:
-    image: ${ECR_VIDEO_SERVICE_IMAGE:-fiapx/video-service:latest}
+    image: $${ECR_VIDEO_SERVICE_IMAGE:-fiapx/video-service:latest}
     container_name: video-service
     ports:
       - "8082:8082"
@@ -246,7 +246,7 @@ services:
     restart: always
 
   processing-service:
-    image: ${ECR_PROCESSING_SERVICE_IMAGE:-fiapx/processing-service:latest}
+    image: $${ECR_PROCESSING_SERVICE_IMAGE:-fiapx/processing-service:latest}
     container_name: processing-service
     environment:
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
