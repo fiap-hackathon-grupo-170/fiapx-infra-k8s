@@ -18,6 +18,11 @@ output "ecr_processing_service_url" {
   value       = aws_ecr_repository.processing_service.repository_url
 }
 
+output "ecr_frontend_url" {
+  description = "ECR repository URL for Frontend"
+  value       = aws_ecr_repository.frontend.repository_url
+}
+
 output "vpc_id" {
   description = "VPC ID"
   value       = aws_vpc.main.id
@@ -31,6 +36,7 @@ output "security_group_id" {
 output "app_urls" {
   description = "Application URLs (replace EC2_IP with the public IP)"
   value = {
+    frontend             = "http://${aws_instance.app.public_ip}:8085"
     video_service_api    = "http://${aws_instance.app.public_ip}:8082"
     video_service_swagger = "http://${aws_instance.app.public_ip}:8082/swagger-ui.html"
     keycloak             = "http://${aws_instance.app.public_ip}:8081"

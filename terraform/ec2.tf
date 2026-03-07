@@ -30,6 +30,7 @@ resource "aws_instance" "app" {
     aws_region              = var.aws_region
     ecr_video_service_repo  = aws_ecr_repository.video_service.repository_url
     ecr_processing_repo     = aws_ecr_repository.processing_service.repository_url
+    ecr_frontend_repo       = aws_ecr_repository.frontend.repository_url
     aws_account_id          = data.aws_caller_identity.current.account_id
   }))
 

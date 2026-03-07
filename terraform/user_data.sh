@@ -27,14 +27,15 @@ chmod +x /usr/local/bin/docker-compose
 aws ecr get-login-password --region ${aws_region} | docker login --username AWS --password-stdin ${aws_account_id}.dkr.ecr.${aws_region}.amazonaws.com
 
 # Create app directory
-mkdir -p /home/ec2-user/app
-cd /home/ec2-user/app
+mkdir -p /opt/fiapx
+cd /opt/fiapx
 
 # Create .env with ECR image URLs
 cat > .env << 'ENVFILE'
 # ECR Image URLs
 ECR_VIDEO_SERVICE_IMAGE=${ecr_video_service_repo}:latest
 ECR_PROCESSING_SERVICE_IMAGE=${ecr_processing_repo}:latest
+ECR_FRONTEND_IMAGE=${ecr_frontend_repo}:latest
 AWS_REGION=${aws_region}
 AWS_ACCOUNT_ID=${aws_account_id}
 
@@ -65,14 +66,14 @@ ENVFILE
 cat > deploy.sh << 'DEPLOYSCRIPT'
 #!/bin/bash
 set -e
-cd /home/ec2-user/app
+cd /opt/fiapx
 source .env
 
 # Login to ECR
 aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
 
 # Pull latest images and restart
-docker compose pull video-service processing-service 2>/dev/null || true
+docker compose pull video-service processing-service frontend 2>/dev/null || true
 docker compose up -d
 docker system prune -f
 echo "Deploy completed at $(date)"
@@ -219,23 +220,14 @@ services:
     container_name: video-service
     ports:
       - "8082:8082"
+      - "8084:8083"
     environment:
-      DB_HOST: postgres-videos
-      DB_PORT: 5432
-      DB_NAME: videos
-      DB_USER: video_user
-      DB_PASSWORD: video_pass
-      MINIO_ENDPOINT: http://minio:9000
-      MINIO_ACCESS_KEY: minioadmin
-      MINIO_SECRET_KEY: minioadmin
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_USER: guest
-      RABBITMQ_PASSWORD: guest
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/fiapx
-      SPRING_PROFILES_ACTIVE: docker
+      DATABASE_URL: postgresql://video_user:video_pass@postgres-videos:5432/videos?sslmode=disable
+      MINIO_ENDPOINT: minio:9000
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      REDIS_URL: redis://redis:6379/0
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: fiapx
     depends_on:
       postgres-videos:
         condition: service_healthy
@@ -248,32 +240,14 @@ services:
   processing-service:
     image: $${ECR_PROCESSING_SERVICE_IMAGE:-fiapx/processing-service:latest}
     container_name: processing-service
+    ports:
+      - "8086:8083"
     environment:
-      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
-      RABBITMQ_PROCESSING_QUEUE: video.processing
-      RABBITMQ_STATUS_QUEUE: video.status
-      RABBITMQ_DLQ: video.processing.dlq
-      RABBITMQ_EXCHANGE: fiapx.video
-      RABBITMQ_PREFETCH: 5
-      MINIO_ENDPOINT: minio:9000
-      MINIO_ACCESS_KEY: minioadmin
-      MINIO_SECRET_KEY: minioadmin
-      MINIO_USE_SSL: "false"
-      MINIO_UPLOAD_BUCKET: uploads
-      MINIO_ZIP_BUCKET: zips
       DATABASE_URL: postgresql://job_user:job_pass@postgres-jobs:5432/jobs?sslmode=disable
-      WORKER_COUNT: 3
-      FFMPEG_FPS: 1
-      FFMPEG_FORMAT: png
+      MINIO_ENDPOINT: minio:9000
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
       SMTP_HOST: mailhog
       SMTP_PORT: 1025
-      SMTP_FROM: noreply@fiapx.local
-      NOTIFICATION_TO: admin@fiapx.local
-      METRICS_PORT: 8083
-      LOG_LEVEL: info
-      TEMP_DIR: /tmp/fiapx
-    ports:
-      - "8083:8083"
     depends_on:
       postgres-jobs:
         condition: service_healthy
@@ -281,6 +255,16 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+    restart: always
+
+  frontend:
+    image: $${ECR_FRONTEND_IMAGE:-fiapx/frontend:latest}
+    container_name: frontend
+    ports:
+      - "8085:80"
+    depends_on:
+      - video-service
+      - keycloak
     restart: always
 
 volumes:
@@ -298,10 +282,9 @@ networks:
 COMPOSEFILE
 
 # Set permissions
-chown -R ec2-user:ec2-user /home/ec2-user/app
+chown -R ec2-user:ec2-user /opt/fiapx
 
-# Start infrastructure services first, then app services will fail gracefully
-# until images are pushed via CI/CD
-su - ec2-user -c "cd /home/ec2-user/app && docker compose up -d postgres-videos postgres-jobs minio rabbitmq redis keycloak mailhog prometheus grafana" || true
+# Start infrastructure services first — app services start when images are pushed via CD
+su - ec2-user -c "cd /opt/fiapx && docker compose up -d postgres-videos postgres-jobs minio rabbitmq redis keycloak mailhog prometheus grafana" || true
 
 echo "=== EC2 Setup Complete ==="
